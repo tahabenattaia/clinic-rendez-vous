@@ -1,0 +1,82 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  # JWT validation against Keycloak (done once here for ALL microservices)
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8082/realms/clinic
+          jwk-set-uri: http://localhost:8082/realms/clinic/protocol/openid-connect/certs
+
+  cloud:
+    gateway:
+      # Automatically discover services registered in Eureka
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+
+      # Explicit routes — lb:// means "resolve via Eureka load balancer"
+      routes:
+
+        # MS1 — Congés
+        - id: ms1-conges
+          uri: lb://ms1-conges
+          predicates:
+            - Path=/api/v1/conges/**
+
+        # MS2 — Médicaments
+        - id: ms2-doctors
+          uri: lb://ms2-doctors
+          predicates:
+            - Path=/api/v1/doctors/**
+
+        # MS3 — Rendez-vous (this service)
+        - id: ms3-rendez-vous
+          uri: lb://ms3-rendez-vous
+          predicates:
+            - Path=/api/v1/rendez-vous/**
+
+        # MS4 — Ordonnances
+        - id: ms4-ordonnances
+          uri: lb://ms4-ordonnances
+          predicates:
+            - Path=/api/v1/ordonnances/**
+
+        # MS5 — Avis et Réclamations (NodeJS)
+        - id: ms5-avis
+          uri: lb://ms5-avis
+          predicates:
+            - Path=/api/v1/avis/**
+
+      # Global filters applied to every route
+      default-filters:
+        # Remove duplicate CORS headers that can appear when both gateway and MS set them
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+
+# Eureka registration
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+
+# Actuator (health check endpoint)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, gateway
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.security: INFO
