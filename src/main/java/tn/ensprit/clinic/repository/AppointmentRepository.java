@@ -23,8 +23,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     List<Appointment> findByStatusAndIsActiveTrue(Appointment.AppointmentStatus status);
 
     // Find appointments for a specific doctor on a date
-    @Query("SELECT a FROM Appointment a WHERE a.doctorId = :doctorId AND " +
-            "DATE(a.appointmentDate) = CURDATE() AND a.isActive = true")
+    @Query(value = "SELECT * FROM appointments a WHERE a.doctor_id = :doctorId AND " +
+            "DATE(a.appointment_date) = CURDATE() AND a.is_active = true", nativeQuery = true)
     List<Appointment> findTodayAppointmentsByDoctor(@Param("doctorId") Long doctorId);
 
     // Find available slots (appointments with CANCELLED status for re-booking)
