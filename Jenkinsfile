@@ -67,28 +67,22 @@ pipeline {
             }
         }
 
-        // ── 4. SONARQUBE ANALYSIS ────────────────────────────────────────────
+        // ── 4. SONARQUBE ANALYSIS + QUALITY GATE ─────────────────────────────
         stage('SonarQube Analysis') {
             steps {
                 // 'SonarQube' must match the server name in
                 // Manage Jenkins → Configure System → SonarQube servers
+                // -Dsonar.qualitygate.wait=true makes Maven poll SonarQube
+                // directly — no Jenkins webhook needed.
                 withSonarQubeEnv('SonarQube') {
                     sh """
                         mvn sonar:sonar \
                             -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
                             -Dsonar.projectName='Clinic Rendez-Vous Service' \
+                            -Dsonar.qualitygate.wait=true \
+                            -Dsonar.qualitygate.timeout=300 \
                             -B -q
                     """
-                }
-            }
-        }
-
-        // ── 5. QUALITY GATE ──────────────────────────────────────────────────
-        stage('Quality Gate') {
-            steps {
-                timeout(time: 15, unit: 'MINUTES') {
-                    // Fails the build if SonarQube quality gate is not passed
-                    waitForQualityGate abortPipeline: true
                 }
             }
         }
