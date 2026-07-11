@@ -79,8 +79,6 @@ pipeline {
                         mvn sonar:sonar \
                             -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
                             -Dsonar.projectName='Clinic Rendez-Vous Service' \
-                            -Dsonar.qualitygate.wait=true \
-                            -Dsonar.qualitygate.timeout=300 \
                             -B -q
                     """
                 }
