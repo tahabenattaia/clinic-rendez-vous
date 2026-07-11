@@ -1,0 +1,97 @@
+# ── CI/CD Infrastructure Stack ──────────────────────────────────────────────
+# Services: Jenkins · SonarQube · PostgreSQL (SonarQube backend)
+#
+# Usage:
+#   docker compose -f docker-compose.cicd.yml up -d
+#
+# After first start:
+#   Jenkins  → http://localhost:8080   (get initial password: docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword)
+#   SonarQube→ http://localhost:9000   (default admin/admin — change on first login)
+# ────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── Jenkins ───────────────────────────────────────────────────────────────
+  jenkins:
+    build:
+      context: ./jenkins
+      dockerfile: Dockerfile
+    container_name: jenkins
+    restart: unless-stopped
+    ports:
+      - "8080:8080"    # Web UI
+      - "50000:50000"  # Agent connector
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock   # Docker-out-of-Docker
+    environment:
+      - JAVA_OPTS=-Djenkins.install.runSetupWizard=true
+      - TZ=Africa/Tunis
+    networks:
+      - cicd-network
+    depends_on:
+      sonarqube:
+        condition: service_healthy
+
+  # ── SonarQube ─────────────────────────────────────────────────────────────
+  sonarqube:
+    image: sonarqube:10-community
+    container_name: sonarqube
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "9000:9000"
+    environment:
+      SONAR_JDBC_URL:      jdbc:postgresql://postgres:5432/sonarqube
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: sonar_password   # change in production
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9000/api/system/status | grep -q '\"status\":\"UP\"'"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    networks:
+      - cicd-network
+
+  # ── PostgreSQL (SonarQube backend) ────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres-sonar
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     sonar
+      POSTGRES_PASSWORD: sonar_password   # keep in sync with sonarqube above
+      POSTGRES_DB:       sonarqube
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sonar -d sonarqube"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cicd-network
+
+# ── Volumes ───────────────────────────────────────────────────────────────
+volumes:
+  jenkins_home:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
+  postgres_data:
+
+# ── Network ───────────────────────────────────────────────────────────────
+networks:
+  cicd-network:
+    driver: bridge

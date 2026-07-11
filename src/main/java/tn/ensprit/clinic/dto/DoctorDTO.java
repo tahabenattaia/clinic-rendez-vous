@@ -8,7 +8,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class DoctorDTO {
-
+    //identifiers and personal information
     private Long id;
     private String name;
     private String specialization;
