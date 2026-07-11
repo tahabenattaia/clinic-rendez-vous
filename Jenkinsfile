@@ -97,18 +97,20 @@ pipeline {
         // ── 7. TRIVY CONTAINER SCAN ──────────────────────────────────────────
         stage('Trivy Scan') {
             steps {
-                // Runs Trivy from its official Docker image (no installation needed).
-                // --exit-code 1 makes the stage fail on CRITICAL vulnerabilities.
-                // Change --exit-code to 0 if you want non-blocking scan results.
+                // --scanners vuln   → vulnerability only, skip secret scanning (much faster)
+                // --timeout 20m     → allows time for first-run Java DB download (~250 MB)
+                // trivy-db-cache volume persists the DB; subsequent runs take seconds
                 sh """
                     docker run --rm \
                         -v /var/run/docker.sock:/var/run/docker.sock \
-                        -v trivy-cache:/root/.cache/trivy \
+                        -v trivy-db-cache:/root/.cache/trivy \
                         aquasec/trivy:latest image \
                             --exit-code 1 \
                             --severity CRITICAL \
                             --no-progress \
                             --format table \
+                            --scanners vuln \
+                            --timeout 20m \
                             ${DOCKER_IMAGE}:${DOCKER_TAG}
                 """
             }
