@@ -35,6 +35,10 @@ RUN install -m 0755 -d /etc/apt/keyrings \
 # Allow the jenkins user to call docker commands via the mounted socket
 RUN groupadd -f docker && usermod -aG docker jenkins
 
+# Entrypoint script that fixes the docker socket permissions at container start
+COPY docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
+
 # ── Pre-install essential Jenkins plugins ────────────────────────────────────
 USER jenkins
 RUN jenkins-plugin-cli --plugins \
@@ -50,3 +54,5 @@ RUN jenkins-plugin-cli --plugins \
         build-timeout \
         ws-cleanup \
         blueocean
+
+ENTRYPOINT ["/docker-entrypoint.sh"]

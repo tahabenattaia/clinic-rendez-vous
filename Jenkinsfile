@@ -3,7 +3,7 @@ pipeline {
 
     environment {
         // --- UPDATE THESE ---
-        DOCKERHUB_USERNAME    = 'your-dockerhub-username'       // your DockerHub username
+        DOCKERHUB_USERNAME    = 'tahabenattaia'
         DOCKER_IMAGE          = "${DOCKERHUB_USERNAME}/clinic-rendez-vous"
         SONAR_PROJECT_KEY     = 'clinic-rendez-vous'
         // --------------------
@@ -86,7 +86,7 @@ pipeline {
         // ── 5. QUALITY GATE ──────────────────────────────────────────────────
         stage('Quality Gate') {
             steps {
-                timeout(time: 5, unit: 'MINUTES') {
+                timeout(time: 15, unit: 'MINUTES') {
                     // Fails the build if SonarQube quality gate is not passed
                     waitForQualityGate abortPipeline: true
                 }
